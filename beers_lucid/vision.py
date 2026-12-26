@@ -21,7 +21,11 @@ def _interpolation(h: int, w: int, side: int, device: str) -> tuple[Tensor, Tens
     """Rows and weights of the bilinear position lookup, ``(4, h * w)`` each, raster order."""
 
     def axis(n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        at = np.linspace(0, side - 1, n, dtype=np.float32) if n > 1 else np.zeros(1, np.float32)
+        at = (
+            np.linspace(0, side - 1, n, dtype=np.float32)
+            if n > 1
+            else np.zeros(1, np.float32)
+        )
         low = at.astype(np.int64)
         return low, np.minimum(low + 1, side - 1), at - low
 
@@ -49,7 +53,11 @@ class PatchMerger(nn.Module):
     @override
     def forward(self, x: Tensor) -> Tensor:
         b, n, c = (int(s) for s in x.shape)
-        x = self.norm(x).to(self.fc1.weight.dtype).reshape(b, n // MERGE**2, c * MERGE**2)
+        x = (
+            self.norm(x)
+            .to(self.fc1.weight.dtype)
+            .reshape(b, n // MERGE**2, c * MERGE**2)
+        )
         return self.fc2(F.gelu(self.fc1(x)))
 
 

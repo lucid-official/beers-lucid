@@ -23,7 +23,9 @@ def test_random_cells(cell):
     """Every cell is hidden or shown as a whole, and exactly the asked share is hidden."""
     c = cell // 16
     mask = sample_mask(32, 48, "random", 0.5, seed=3, cell=cell)
-    blocks = mask.reshape(32 // c, c, 48 // c, c).transpose(0, 2, 1, 3).reshape(-1, c * c)
+    blocks = (
+        mask.reshape(32 // c, c, 48 // c, c).transpose(0, 2, 1, 3).reshape(-1, c * c)
+    )
     assert (blocks.all(1) | ~blocks.any(1)).all()
     assert blocks[:, 0].sum() == round(0.5 * len(blocks))
 

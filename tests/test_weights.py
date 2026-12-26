@@ -8,7 +8,8 @@ from beers_lucid import weights
 from tests.conftest import WEIGHTS
 
 needs_index = pytest.mark.skipif(
-    not (WEIGHTS / "model.safetensors.index.json").exists(), reason="weights are not downloaded"
+    not (WEIGHTS / "model.safetensors.index.json").exists(),
+    reason="weights are not downloaded",
 )
 
 
@@ -34,8 +35,12 @@ def test_wrong_checkpoint_is_an_error(tmp_path, change):
     if change == "missing":
         del table["model.language_model.layers.3.self_attn.o_proj.weight"]
     else:
-        table["model.language_model.layers.36.self_attn.o_proj.weight"] = next(iter(table.values()))
+        table["model.language_model.layers.36.self_attn.o_proj.weight"] = next(
+            iter(table.values())
+        )
     (tmp_path / "model.safetensors.index.json").write_text(json.dumps(index))
     (tmp_path / "config.json").write_text((WEIGHTS / "config.json").read_text())
-    with pytest.raises(RuntimeError, match=change if change == "missing" else "unexpected"):
+    with pytest.raises(
+        RuntimeError, match=change if change == "missing" else "unexpected"
+    ):
         weights.load_model(tmp_path)

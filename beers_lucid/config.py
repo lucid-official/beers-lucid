@@ -3,11 +3,10 @@
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import ClassVar, Literal, Self
 
-from lucid.models import ModelConfig
-from lucid.models.generative._common._config import DiffusionModelConfig, PredictionType
-from lucid.models.text._common._config import LanguageModelConfig, TextActivation
+from lucid.models import DiffusionModelConfig, LanguageModelConfig, ModelConfig
+from lucid.models.text import TextActivation
 
 # Token ids fixed by the checkpoint's tokenizer (modeling_cheers_v2.py, "Token IDs").
 IMG_PAD, BOI, EOI, TIME = 151655, 151652, 151653, 151661
@@ -63,7 +62,7 @@ class BeersConfig(DiffusionModelConfig):
     """The whole model: decoder, vision tower and pixel head."""
 
     model_type: ClassVar[str] = "beers"
-    prediction_type: PredictionType = "sample"
+    prediction_type: Literal["epsilon", "sample", "v_prediction"] = "sample"
     text: BeersTextConfig = field(default_factory=BeersTextConfig)
     vision: BeersVisionConfig = field(default_factory=BeersVisionConfig)
     time_dim: int = 1024
@@ -82,7 +81,9 @@ class BeersConfig(DiffusionModelConfig):
         t, v, h = raw["text_config"], raw["vision_config"], raw["transfusion_config"]
         for key in ("latent_noise", "latent_output"):
             if h.get(key):
-                raise NotImplementedError(f"{key}=true needs the FLUX.2 VAE, which is not ported")
+                raise NotImplementedError(
+                    f"{key}=true needs the FLUX.2 VAE, which is not ported"
+                )
         fixed = {
             "diffusion_head_qk_norm": (h["diffusion_head_qk_norm"], True),
             "low_patch_size": (h["low_patch_size"], MERGE),

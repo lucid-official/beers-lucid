@@ -8,7 +8,13 @@ import lucid.nn.functional as F
 from lucid import Tensor
 
 from beers_lucid.config import MERGE, PIXEL_DIM, BeersConfig
-from beers_lucid.layers import GroupedRotaryAttention, RotaryBlock, SwiGLU, TimeMLP, rms_norm
+from beers_lucid.layers import (
+    GroupedRotaryAttention,
+    RotaryBlock,
+    SwiGLU,
+    TimeMLP,
+    rms_norm,
+)
 from beers_lucid.positions import head_rope
 
 
@@ -16,14 +22,24 @@ class PixelTransformer(nn.Module):
     """Bidirectional blocks over an image grid, with an optional unrotated time token in front."""
 
     def __init__(
-        self, dim: int, heads: int, kv_heads: int, depth: int, time_dim: int | None, out: int | None
+        self,
+        dim: int,
+        heads: int,
+        kv_heads: int,
+        depth: int,
+        time_dim: int | None,
+        out: int | None,
     ) -> None:
         super().__init__()
         self.head_dim = dim // heads
         self.time_proj = nn.Linear(time_dim, dim) if time_dim is not None else None
         self.blocks = nn.ModuleList(
             [
-                RotaryBlock(dim, GroupedRotaryAttention(dim, heads, kv_heads), SwiGLU(dim, 4 * dim))
+                RotaryBlock(
+                    dim,
+                    GroupedRotaryAttention(dim, heads, kv_heads),
+                    SwiGLU(dim, 4 * dim),
+                )
                 for _ in range(depth)
             ]
         )
@@ -88,8 +104,12 @@ class PixelHead(nn.Module):
         )  # fmt: skip
         self.gate = HiGate(d, config.gate_bottleneck)
         heads = config.high_num_heads
-        self.high = PixelTransformer(d, heads, heads, config.high_num_layers, config.time_dim, PIXEL_DIM)
-        self.post = PixelTransformer(PIXEL_DIM, heads, heads, config.post_num_layers, None, None)
+        self.high = PixelTransformer(
+            d, heads, heads, config.high_num_layers, config.time_dim, PIXEL_DIM
+        )
+        self.post = PixelTransformer(
+            PIXEL_DIM, heads, heads, config.post_num_layers, None, None
+        )
 
     def split(self, low: Tensor, h: int, w: int) -> Tensor:
         """One merged token to its four patches, in raster order."""
@@ -98,8 +118,12 @@ class PixelHead(nn.Module):
         return x.reshape(b, h * w, self.dim)
 
     @override
-    def forward(self, hidden: Tensor, patches: Tensor, t: Tensor, h: int, w: int) -> Tensor:
+    def forward(
+        self, hidden: Tensor, patches: Tensor, t: Tensor, h: int, w: int
+    ) -> Tensor:
         """``hidden (B, hw/4, D)``, ``patches (B, hw, 1024)``, ``t (B,)`` to ``(B, hw, 768)`` float32."""
-        low = self.split(self.low(hidden, h // MERGE, w // MERGE, self.low_time(t)), h, w)
+        low = self.split(
+            self.low(hidden, h // MERGE, w // MERGE, self.low_time(t)), h, w
+        )
         x = self.high(self.gate(low, patches), h, w, self.high_time(t))
         return self.post(x, h, w)

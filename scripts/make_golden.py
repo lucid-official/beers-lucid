@@ -67,6 +67,7 @@ class Recorder:
         def fn(_m, args, out):
             if self.armed and name not in self.t:
                 self.put(name, args[0] if want_input else out)
+
         module.register_forward_hook(fn)
 
     def _install(self):
@@ -110,7 +111,11 @@ class Recorder:
 
         m._run_denoising_loop = run_loop
 
-        for fname in ("_predict_x0", "_predict_x0_edit_simple", "_predict_x0_gen_cached"):
+        for fname in (
+            "_predict_x0",
+            "_predict_x0_edit_simple",
+            "_predict_x0_gen_cached",
+        ):
             orig = getattr(m, fname)
 
             def wrapped(*a, _o=orig, _n=fname, **k):
@@ -122,7 +127,9 @@ class Recorder:
                 self.meta.setdefault("calls", []).append(_n)
                 if _n != "_predict_x0_gen_cached" and i < 3:
                     self.put(f"call{i}.input_ids", a[0])
-                    self.put(f"call{i}.position_ids", a[3] if _n == "_predict_x0" else a[4])
+                    self.put(
+                        f"call{i}.position_ids", a[3] if _n == "_predict_x0" else a[4]
+                    )
                 return out
 
             setattr(m, fname, wrapped)
@@ -181,10 +188,14 @@ def rec_understanding(rec, model, image, question, n):
         return ids, why
 
     model._lm_head_forward, model._decode_with_image_context = rec_head, rec_dec
-    px = model._build_image_processor()(images=[Image.open(image).convert("RGB")], return_tensors="pt")
+    px = model._build_image_processor()(
+        images=[Image.open(image).convert("RGB")], return_tensors="pt"
+    )
     rec.put("pixel_values", px["pixel_values"])
     rec.armed = True
-    rec.meta["answer"] = model.understand(str(image), question, max_new_tokens=n, do_sample=False)
+    rec.meta["answer"] = model.understand(
+        str(image), question, max_new_tokens=n, do_sample=False
+    )
     rec.armed = False
     model._lm_head_forward, model._decode_with_image_context = head, dec
     rec.put("logits", torch.stack([logits[0], logits[min(5, len(logits) - 1)]]))
@@ -194,21 +205,48 @@ def run_case(case, model, steps=None):
     rec = Recorder(model, range(36) if case == "layers" else LAYERS)
     m = model
     if case == "t2i":
-        kw = dict(height=16, width=16, num_steps=steps or 4, shift=3.0, cfg_scale=4.0, seed=0,
-                  instruction_prompt=INSTRUCTION)
+        kw = dict(
+            height=16,
+            width=16,
+            num_steps=steps or 4,
+            shift=3.0,
+            cfg_scale=4.0,
+            seed=0,
+            instruction_prompt=INSTRUCTION,
+        )
         prompt = "A red apple on a wooden table."
         img = m.generate_image(prompt, **kw)
         rec.put("image", img)
         rec.meta |= {"prompt": prompt, "kw": kw}
     elif case == "layers":  # a small canvas, with the input of every decoder layer
-        kw = dict(height=8, width=8, num_steps=1, shift=3.0, cfg_scale=1.0, seed=4,
-                  instruction_prompt="Draw an image based on: ")
+        kw = dict(
+            height=8,
+            width=8,
+            num_steps=1,
+            shift=3.0,
+            cfg_scale=1.0,
+            seed=4,
+            instruction_prompt="Draw an image based on: ",
+        )
         m.generate_image("A yellow star.", **kw)
         rec.meta |= {"kw": kw}
-        rec.t = {k: v for k, v in rec.t.items() if k.startswith(("llm.", "call0.input", "call0.pos"))}
+        rec.t = {
+            k: v
+            for k, v in rec.t.items()
+            if k.startswith(("llm.", "call0.input", "call0.pos"))
+        }
     elif case == "t2i_wide":
-        kw = dict(height=12, width=20, num_steps=1, shift=3.0, cfg_scale=3.0, ssg_scale=1.5, seed=1,
-                  instruction_prompt=INSTRUCTION, negative_prompt="blurry, low quality")
+        kw = dict(
+            height=12,
+            width=20,
+            num_steps=1,
+            shift=3.0,
+            cfg_scale=3.0,
+            ssg_scale=1.5,
+            seed=1,
+            instruction_prompt=INSTRUCTION,
+            negative_prompt="blurry, low quality",
+        )
         prompt = "A small boat on a calm lake at sunset."
         rec.put("image", m.generate_image(prompt, **kw))
         rec.meta |= {"prompt": prompt, "kw": kw}
@@ -217,25 +255,57 @@ def run_case(case, model, steps=None):
         rec_understanding(rec, m, test_image(0), q, 32)
         rec.meta |= {"question": q}
     elif case == "text":
-        out = m.generate_text("The capital of France is", max_new_tokens=12, do_sample=False)
+        out = m.generate_text(
+            "The capital of France is", max_new_tokens=12, do_sample=False
+        )
         rec.meta |= {"prompt": "The capital of France is", "answer": out}
     elif case == "edit":
         text = "Change the red house to a blue house."
-        kw = dict(height=12, width=16, num_steps=2, shift=6.0, cfg_scale=6.0, image_cfg_scale=1.25, seed=2)
-        segs = [{"type": "image", "image_path": str(test_image(0))}, {"type": "text", "text": text}]
+        kw = dict(
+            height=12,
+            width=16,
+            num_steps=2,
+            shift=6.0,
+            cfg_scale=6.0,
+            image_cfg_scale=1.25,
+            seed=2,
+        )
+        segs = [
+            {"type": "image", "image_path": str(test_image(0))},
+            {"type": "text", "text": text},
+        ]
         rec.put("image", m.edit_image(segs, **kw))
         rec.meta |= {"text": text, "kw": kw}
     elif case == "chat":
-        kw = dict(height=12, width=12, num_steps=2, shift=3.0, cfg_scale=4.0, image_cfg_scale=1.0, seed=3)
+        kw = dict(
+            height=12,
+            width=12,
+            num_steps=2,
+            shift=3.0,
+            cfg_scale=4.0,
+            image_cfg_scale=1.0,
+            seed=3,
+        )
         msgs = [
-            {"role": "user", "content": [{"type": "image", "image": Image.open(test_image(0))},
-                                         {"type": "text", "text": "Add an orange ball."}]},
-            {"role": "assistant", "content": [{"type": "image", "image": Image.open(test_image(1))}]},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": Image.open(test_image(0))},
+                    {"type": "text", "text": "Add an orange ball."},
+                ],
+            },
+            {
+                "role": "assistant",
+                "content": [{"type": "image", "image": Image.open(test_image(1))}],
+            },
             {"role": "user", "content": "Make the ball purple."},
         ]
         out = m.chat(msgs, force_image=True, **kw)
         rec.put("image", out["image"])
-        rec.meta |= {"texts": ["Add an orange ball.", "Make the ball purple."], "kw": kw}
+        rec.meta |= {
+            "texts": ["Add an orange ball.", "Make the ball purple."],
+            "kw": kw,
+        }
     else:
         raise SystemExit(f"unknown case {case}")
     return rec
@@ -245,7 +315,8 @@ def keep(case: str, name: str, last: int) -> bool:
     """Whether a test reads this tensor; the rest would only make the repository heavy."""
     if case in ("layers", "text", "understand"):
         return not name.startswith(("llm.layer0.a", "llm.layer0.m")) and (
-            case != "understand" or not name.startswith(("llm.layer", "vit.block", "vit.patch"))
+            case != "understand"
+            or not name.startswith(("llm.layer", "vit.block", "vit.patch"))
         )
     if name.startswith("vit.block"):
         return case == "t2i"
@@ -253,7 +324,13 @@ def keep(case: str, name: str, last: int) -> bool:
         return case == "t2i" or name == f"step{last}.latents"
     if name.startswith("call"):
         return name.endswith("ids")
-    return name not in ("llm.layer12.in", "llm.layer24.in", "llm.layer35.in", "llm.layer0.mlp", "image")
+    return name not in (
+        "llm.layer12.in",
+        "llm.layer24.in",
+        "llm.layer35.in",
+        "llm.layer0.mlp",
+        "image",
+    )
 
 
 def compare(golden: Path, other: Path, cases: list[str]) -> None:
@@ -262,13 +339,30 @@ def compare(golden: Path, other: Path, cases: list[str]) -> None:
 
     table = {}
     for case in cases:
-        a, b = (safe_open(p, "numpy") for p in (golden / f"{case}.safetensors", other / f"{case}.bf16.safetensors"))
+        a, b = (
+            safe_open(p, "numpy")
+            for p in (
+                golden / f"{case}.safetensors",
+                other / f"{case}.bf16.safetensors",
+            )
+        )
         for k in sorted(set(a.keys()) & set(b.keys())):
-            x, y = a.get_tensor(k).astype(np.float64), b.get_tensor(k).astype(np.float64)
-            if k.startswith(("vit.merged", "llm.final", "head.post", "step", "logits")) and x.shape == y.shape:
-                cut = slice(None, -2) if k == "llm.final" and case != "understand" else slice(None)
+            x, y = a.get_tensor(k).astype(np.float64), b.get_tensor(k).astype(
+                np.float64
+            )
+            if (
+                k.startswith(("vit.merged", "llm.final", "head.post", "step", "logits"))
+                and x.shape == y.shape
+            ):
+                cut = (
+                    slice(None, -2)
+                    if k == "llm.final" and case != "understand"
+                    else slice(None)
+                )
                 x, y = (x[:, cut], y[:, cut]) if k == "llm.final" else (x, y)
-                table[f"{case}/{k}"] = float(f"{np.linalg.norm(x - y) / np.linalg.norm(x):.3e}")
+                table[f"{case}/{k}"] = float(
+                    f"{np.linalg.norm(x - y) / np.linalg.norm(x):.3e}"
+                )
     (golden / "original_bf16_error.json").write_text(json.dumps(table, indent=1) + "\n")
 
 
@@ -279,7 +373,10 @@ def main():
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16"])
     ap.add_argument("--out", default=str(ROOT / "tests" / "golden"))
     ap.add_argument("--steps", type=int)
-    ap.add_argument("--compare", help="folder of bf16 recordings; only write original_bf16_error.json")
+    ap.add_argument(
+        "--compare",
+        help="folder of bf16 recordings; only write original_bf16_error.json",
+    )
     a = ap.parse_args()
     if a.compare:
         return compare(Path(a.out), Path(a.compare), a.case)
@@ -294,10 +391,18 @@ def main():
         t0 = time.time()
         with torch.no_grad():
             rec = run_case(case, model, a.steps)
-        tag = case + ("" if a.ckpt == "Beers-base" else "." + a.ckpt) + ("" if a.dtype == "fp32" else ".bf16")
+        tag = (
+            case
+            + ("" if a.ckpt == "Beers-base" else "." + a.ckpt)
+            + ("" if a.dtype == "fp32" else ".bf16")
+        )
         meta = {"json": json.dumps(rec.meta, ensure_ascii=False)}
         if a.dtype == "fp32":
-            rec.t = {k: v for k, v in rec.t.items() if keep(case, k, rec.meta.get("steps", 0) - 1)}
+            rec.t = {
+                k: v
+                for k, v in rec.t.items()
+                if keep(case, k, rec.meta.get("steps", 0) - 1)
+            }
         save_file(rec.t, out / f"{tag}.safetensors", metadata=meta)
         size = (out / f"{tag}.safetensors").stat().st_size / 1e6
         print(f"{tag}: {time.time() - t0:.0f}s {size:.1f}MB {rec.meta}", flush=True)

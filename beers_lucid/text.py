@@ -1,4 +1,4 @@
-"""The Qwen3-VL language model with lucid's causal generation."""
+"""The Qwen3-VL language model."""
 
 from typing import ClassVar, override
 
@@ -9,24 +9,27 @@ import lucid.nn as nn
 import lucid.nn.functional as F
 from lucid import Tensor
 from lucid.models import CausalLMOutput, PretrainedModel
-from lucid.models._mixins import CausalLMMixin
-from lucid.models._utils._text import embed_tokens
 from lucid.utils.cache import Cache
 
 from beers_lucid.config import BeersTextConfig
-from beers_lucid.layers import GroupedRotaryAttention, Rope, RotaryBlock, SwiGLU, rms_norm
+from beers_lucid.layers import (
+    GroupedRotaryAttention,
+    Rope,
+    RotaryBlock,
+    SwiGLU,
+    rms_norm,
+)
 from beers_lucid.positions import text_rope
 
 
-class BeersTextModel(PretrainedModel, CausalLMMixin):
+class BeersTextModel(PretrainedModel):
     """Decoder blocks, final norm and the tied output head.
 
-    ``generate`` (from the mixin) serves plain text.  Sequences with images are run through
-    :meth:`decode` with their own positions and mask.
+    Sequences with images are run through :meth:`decode` with their own positions and mask;
+    ``forward`` is the plain-text case.
     """
 
     config_class: ClassVar[type[BeersTextConfig]] = BeersTextConfig
-    _input_embeddings: ClassVar[str] = "embed_tokens"
 
     def __init__(self, config: BeersTextConfig) -> None:
         super().__init__(config)
@@ -38,7 +41,10 @@ class BeersTextModel(PretrainedModel, CausalLMMixin):
                 RotaryBlock(
                     d,
                     GroupedRotaryAttention(
-                        d, config.num_attention_heads, config.num_key_value_heads, config.head_dim
+                        d,
+                        config.num_attention_heads,
+                        config.num_key_value_heads,
+                        config.head_dim,
                     ),
                     SwiGLU(d, config.intermediate_size),
                 )
@@ -50,10 +56,17 @@ class BeersTextModel(PretrainedModel, CausalLMMixin):
     def rope(self, *position_ids: np.ndarray) -> Rope:
         """Rotary tables for one ``(3, L)`` array of ids per batch row."""
         c, device = self.config, self.embed_tokens.weight.device.type
-        return text_rope(list(position_ids), c.head_dim, c.rope_theta, c.mrope_section, device)
+        return text_rope(
+            list(position_ids), c.head_dim, c.rope_theta, c.mrope_section, device
+        )
 
     def decode(
-        self, x: Tensor, rope: Rope, mask: Tensor | None = None, cache: Cache | None = None, extend: bool = False
+        self,
+        x: Tensor,
+        rope: Rope,
+        mask: Tensor | None = None,
+        cache: Cache | None = None,
+        extend: bool = False,
     ) -> Tensor:
         """``(B, L, D)`` embeddings to final hidden states, float32."""
         x = x.to(lucid.float32)
@@ -67,21 +80,15 @@ class BeersTextModel(PretrainedModel, CausalLMMixin):
         return F.linear(hidden.to(table.dtype), table)
 
     @override
-    def forward(
-        self,
-        input_ids: Tensor | None = None,
-        inputs_embeds: Tensor | None = None,
-        past_key_values: Cache | None = None,
-        use_cache: bool = False,
-    ) -> CausalLMOutput:
+    def forward(self, input_ids: Tensor, cache: Cache | None = None) -> CausalLMOutput:
         """Plain causal text, positions counted from the cache's length."""
-        x = embed_tokens(self.embed_tokens, input_ids, inputs_embeds)
-        past = past_key_values.get_seq_length() if past_key_values is not None else 0
-        n = int(x.shape[1])
+        past = cache.get_seq_length() if cache is not None else 0
+        n = int(input_ids.shape[1])
         rope = self.rope(np.broadcast_to(np.arange(past, past + n), (3, n)))
         mask = None
         if n > 1:
             keep = np.tril(np.ones((n, past + n), dtype=bool), past)
-            mask = lucid.tensor(keep, device=x.device.type)
-        hidden = self.decode(x, rope, mask, past_key_values, extend=past_key_values is not None)
-        return CausalLMOutput(logits=self.logits(hidden), past_key_values=past_key_values)
+            mask = lucid.tensor(keep, device=input_ids.device.type)
+        x = self.embed_tokens(input_ids)
+        hidden = self.decode(x, rope, mask, cache, extend=cache is not None)
+        return CausalLMOutput(logits=self.logits(hidden), past_key_values=cache)

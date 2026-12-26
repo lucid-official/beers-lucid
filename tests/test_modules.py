@@ -69,9 +69,18 @@ def test_decoder(model, golden, close, case):
     mask = lucid.tensor(causal_image_mask(ids), device="metal")
     x = g.tensor("llm.layer0.in")
     layer = model.text.layers[0]
-    close(layer.attn(layer.norm1(x).to(model.dtype), rope, mask)[:, :n], g["llm.layer0.attn"][:, :n], "layer 0 attention")
+    close(
+        layer.attn(layer.norm1(x).to(model.dtype), rope, mask)[:, :n],
+        g["llm.layer0.attn"][:, :n],
+        "layer 0 attention",
+    )
     close(layer(x, rope, mask)[:, :n], g["llm.layer1.in"][:, :n], "layer 0")
-    close(model.text.decode(x, rope, mask)[:, :n], g["llm.final"][:, :n], "36 layers + norm", stack_limit(f"{case}/llm.final"))
+    close(
+        model.text.decode(x, rope, mask)[:, :n],
+        g["llm.final"][:, :n],
+        "36 layers + norm",
+        stack_limit(f"{case}/llm.final"),
+    )
 
 
 def test_every_decoder_layer(model, golden, close):

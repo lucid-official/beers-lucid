@@ -19,7 +19,9 @@ CELLS = {16: 0.5, 32: 1, 64: 2, 128: 4}  # pixels: merged tokens per side
 DEFAULT_CELL = 64
 
 
-def _rectangle(rng: random.Random, mh: int, mw: int, area: float) -> tuple[slice, slice]:
+def _rectangle(
+    rng: random.Random, mh: int, mw: int, area: float
+) -> tuple[slice, slice]:
     """A random rectangle of about ``area`` cells with an aspect ratio of 1/3 to 3."""
     aspect = math.exp(rng.uniform(math.log(1 / 3), math.log(3)))
     h = min(mh, max(1, round(math.sqrt(area * aspect))))
@@ -29,7 +31,9 @@ def _rectangle(rng: random.Random, mh: int, mw: int, area: float) -> tuple[slice
     return slice(top, top + h), slice(left, left + w)
 
 
-def sample_mask(h: int, w: int, mode: str, ratio: float, seed: int, cell: int = DEFAULT_CELL) -> np.ndarray:
+def sample_mask(
+    h: int, w: int, mode: str, ratio: float, seed: int, cell: int = DEFAULT_CELL
+) -> np.ndarray:
     """``(h, w)`` over 16-pixel patches, ``True`` where the image is hidden."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
@@ -66,6 +70,8 @@ def sample_mask(h: int, w: int, mode: str, ratio: float, seed: int, cell: int = 
 def apply_mask(image: Patches, mask: np.ndarray, seed: int) -> Patches:
     """Replace the masked patches by unit Gaussian noise."""
     data, hidden = image.data.copy(), mask.reshape(-1)
-    noise = np.random.default_rng(seed).standard_normal((int(hidden.sum()), PIXEL_DIM), dtype=np.float32)
+    noise = np.random.default_rng(seed).standard_normal(
+        (int(hidden.sum()), PIXEL_DIM), dtype=np.float32
+    )
     data[hidden] = noise
     return Patches(data, image.h, image.w)

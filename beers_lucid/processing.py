@@ -8,7 +8,17 @@ import numpy as np
 from PIL import Image
 from tokenizers import Tokenizer
 
-from beers_lucid.config import BOI, EOI, IM_END, IM_START, IMG_PAD, MERGE, PATCH, PIXEL_DIM, TIME
+from beers_lucid.config import (
+    BOI,
+    EOI,
+    IM_END,
+    IM_START,
+    IMG_PAD,
+    MERGE,
+    PATCH,
+    PIXEL_DIM,
+    TIME,
+)
 
 # What the reference's Qwen2VLImageProcessor (transformers 4.57.1) uses for this checkpoint: it
 # reads ``patch_size`` and ``merge_size`` from preprocessor_config.json but ignores its ``size``.
@@ -86,7 +96,10 @@ def smart_size(height: int, width: int) -> tuple[int, int]:
         w = max(unit, math.floor(width / beta / unit) * unit)
     elif h * w < MIN_PIXELS:
         beta = math.sqrt(MIN_PIXELS / (height * width))
-        h, w = math.ceil(height * beta / unit) * unit, math.ceil(width * beta / unit) * unit
+        h, w = (
+            math.ceil(height * beta / unit) * unit,
+            math.ceil(width * beta / unit) * unit,
+        )
     return h, w
 
 
@@ -133,7 +146,11 @@ class Processor:
         for turn in turns:
             ids += [IM_START, *self.roles[turn.role], *self.newline]
             for part in turn.content:
-                ids += self.encode(part) if isinstance(part, str) else self.image_block(part)
+                ids += (
+                    self.encode(part)
+                    if isinstance(part, str)
+                    else self.image_block(part)
+                )
             ids += [IM_END, *self.newline]
         return ids + [IM_START, *self.roles["assistant"], *self.newline]
 

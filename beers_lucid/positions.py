@@ -12,7 +12,10 @@ from beers_lucid.layers import Rope
 
 def _tables(angles: np.ndarray, device: str) -> Rope:
     emb = np.concatenate([angles, angles], axis=-1).astype(np.float32)
-    return Rope(lucid.tensor(np.cos(emb), device=device), lucid.tensor(np.sin(emb), device=device))
+    return Rope(
+        lucid.tensor(np.cos(emb), device=device),
+        lucid.tensor(np.sin(emb), device=device),
+    )
 
 
 def merge_order(h: int, w: int) -> np.ndarray:
@@ -43,7 +46,9 @@ def head_rope(h: int, w: int, head_dim: int, context: int, device: str) -> Rope:
     return _tables(angles.astype(np.float32), device)
 
 
-def text_angles(position_ids: np.ndarray, head_dim: int, theta: float, section: tuple[int, ...]) -> np.ndarray:
+def text_angles(
+    position_ids: np.ndarray, head_dim: int, theta: float, section: tuple[int, ...]
+) -> np.ndarray:
     """Interleaved multimodal RoPE: ``(3, L)`` ids to ``(L, head_dim / 2)`` angles."""
     inv = 1.0 / (theta ** (np.arange(0, head_dim, 2, dtype=np.float32) / head_dim))
     freqs = position_ids.astype(np.float32)[..., None] * inv.astype(np.float32)
@@ -55,10 +60,19 @@ def text_angles(position_ids: np.ndarray, head_dim: int, theta: float, section: 
 
 
 def text_rope(
-    position_ids: list[np.ndarray], head_dim: int, theta: float, section: tuple[int, ...], device: str
+    position_ids: list[np.ndarray],
+    head_dim: int,
+    theta: float,
+    section: tuple[int, ...],
+    device: str,
 ) -> Rope:
     """Decoder tables for one ``(3, L)`` id array per batch row."""
-    rope = _tables(np.concatenate([text_angles(p, head_dim, theta, section) for p in position_ids]), device)
+    rope = _tables(
+        np.concatenate(
+            [text_angles(p, head_dim, theta, section) for p in position_ids]
+        ),
+        device,
+    )
     if len(position_ids) == 1:
         return rope
     n = position_ids[0].shape[1]
@@ -83,11 +97,17 @@ def mrope_ids(ids: list[int], grids: list[tuple[int, int]]) -> np.ndarray:
     for (start, end), (gh, gw) in zip(runs, grids, strict=True):
         h, w = gh // MERGE, gw // MERGE
         if end - start != h * w:
-            raise ValueError(f"image block of {end - start} tokens for a {h}x{w} merged grid")
+            raise ValueError(
+                f"image block of {end - start} tokens for a {h}x{w} merged grid"
+            )
         out[:, prev:start] = pos + np.arange(start - prev)
         pos += start - prev
         rows, cols = np.divmod(np.arange(h * w), w)
-        out[0, start:end], out[1, start:end], out[2, start:end] = pos, pos + rows, pos + cols
+        out[0, start:end], out[1, start:end], out[2, start:end] = (
+            pos,
+            pos + rows,
+            pos + cols,
+        )
         pos += max(1, h, w)
         prev = end
     out[:, prev:] = pos + np.arange(len(ids) - prev)

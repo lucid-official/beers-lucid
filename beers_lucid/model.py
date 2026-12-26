@@ -7,9 +7,7 @@ import numpy as np
 
 import lucid
 from lucid import Tensor
-from lucid.models import PretrainedModel
-from lucid.models._output import DiffusionModelOutput
-from lucid.models._tasks import ImageGenerationModel
+from lucid.models import DiffusionModelOutput, ImageGenerationModel, PretrainedModel
 from lucid.utils.cache import DynamicCache
 
 from beers_lucid.config import IMG_PAD, MERGE, TIME, BeersConfig
@@ -78,10 +76,16 @@ class BeersForConditionalGeneration(ImageGenerationModel):
         x = self.text.embed_tokens(lucid.tensor([ids], device=self.device_type).long())
         runs = image_runs(ids)
         if len(runs) != len(images):
-            raise ValueError(f"{len(runs)} image blocks but {len(images)} encoded images")
+            raise ValueError(
+                f"{len(runs)} image blocks but {len(images)} encoded images"
+            )
         if not runs:
             return x
-        clean = self.time_token(lucid.zeros(1, device=self.device_type)).unsqueeze(0).to(x.dtype)
+        clean = (
+            self.time_token(lucid.zeros(1, device=self.device_type))
+            .unsqueeze(0)
+            .to(x.dtype)
+        )
         parts, at = [], 0
         for (start, end), image in zip(runs, images, strict=True):
             if ids[start - 1] != TIME:
@@ -98,11 +102,17 @@ class BeersForConditionalGeneration(ImageGenerationModel):
         mask = lucid.tensor(causal_image_mask(ids), device=self.device_type)
         cache = DynamicCache()
         hidden = self.text.decode(
-            self.embed_sequence(ids, images), self.text.rope(positions), mask, cache, extend=True
+            self.embed_sequence(ids, images),
+            self.text.rope(positions),
+            mask,
+            cache,
+            extend=True,
         )
         return hidden, cache, int(positions[0, -1]) + 1
 
-    def make_canvas(self, prefixes: list[tuple[DynamicCache, int]], h: int, w: int, bucket: int = 1) -> Canvas:
+    def make_canvas(
+        self, prefixes: list[tuple[DynamicCache, int]], h: int, w: int, bucket: int = 1
+    ) -> Canvas:
         """Stack prefixes ``(cache, next position)`` into one batch in front of an ``h x w`` canvas."""
         if h % MERGE or w % MERGE:
             raise ValueError(f"the grid {h}x{w} must be even")
@@ -120,7 +130,9 @@ class BeersForConditionalGeneration(ImageGenerationModel):
                     t = cache[i][side]
                     if n < width:
                         b, g, _, d = (int(s) for s in t.shape)
-                        pad = lucid.zeros((b, g, width - n, d), dtype=t.dtype, device=t.device.type)
+                        pad = lucid.zeros(
+                            (b, g, width - n, d), dtype=t.dtype, device=t.device.type
+                        )
                         t = lucid.cat([pad, t], dim=2)
                     rows.append(t)
                 sides.append(lucid.cat(rows, dim=0) if len(rows) > 1 else rows[0])
@@ -151,7 +163,9 @@ class BeersForConditionalGeneration(ImageGenerationModel):
         return self.text.decode(x, canvas.rope, canvas.mask, canvas.prefix.cache)[:, 1:]
 
     @override
-    def forward(self, sample: Tensor, timestep: Tensor, canvas: Canvas) -> DiffusionModelOutput:
+    def forward(
+        self, sample: Tensor, timestep: Tensor, canvas: Canvas
+    ) -> DiffusionModelOutput:
         """Predict the clean image under every prefix of ``canvas``.
 
         ``sample`` is ``(1, hw, 768)`` raster patches in float32 and ``timestep`` ``(1,)`` in
@@ -162,4 +176,6 @@ class BeersForConditionalGeneration(ImageGenerationModel):
         merged, patches = self.vision(sample, h, w)
         hidden = self.canvas_hidden(merged, timestep, canvas)
         patches = patches.expand(rows, *patches.shape[1:])
-        return DiffusionModelOutput(sample=self.head(hidden, patches, timestep.expand(rows), h, w))
+        return DiffusionModelOutput(
+            sample=self.head(hidden, patches, timestep.expand(rows), h, w)
+        )

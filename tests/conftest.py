@@ -57,7 +57,9 @@ def model():
 
     if not (WEIGHTS / "model.safetensors.index.json").exists():
         pytest.skip("weights/Beers-base is not downloaded (make weights)")
-    return load_model(WEIGHTS, dtype={"fp32": lucid.float32, "bf16": lucid.bfloat16}[DTYPE])
+    return load_model(
+        WEIGHTS, dtype={"fp32": lucid.float32, "bf16": lucid.bfloat16}[DTYPE]
+    )
 
 
 _ORIGINAL_BF16 = json.loads((GOLDEN / "original_bf16_error.json").read_text())
@@ -74,11 +76,16 @@ def stack_limit(tensor: str) -> float:
 
 def relative_error(got, want: np.ndarray) -> float:
     """``||got - want|| / ||want||`` over the whole tensor."""
-    got = np.asarray(got.to(lucid.float32).numpy() if isinstance(got, lucid.Tensor) else got, np.float64)
+    got = np.asarray(
+        got.to(lucid.float32).numpy() if isinstance(got, lucid.Tensor) else got,
+        np.float64,
+    )
     want = np.asarray(want, np.float64)
     assert got.size == want.size, (got.shape, want.shape)
     assert np.isfinite(got).all()
-    return float(np.linalg.norm(got.reshape(-1) - want.reshape(-1)) / np.linalg.norm(want))
+    return float(
+        np.linalg.norm(got.reshape(-1) - want.reshape(-1)) / np.linalg.norm(want)
+    )
 
 
 @pytest.fixture

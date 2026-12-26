@@ -29,7 +29,9 @@ def canvas_block(h, w):
 def sampling(kw) -> Sampling:
     names = {"num_steps": "steps", "cfg_scale": "cfg", "image_cfg_scale": "image_cfg", "ssg_scale": "ssg",
              "negative_prompt": "negative"}  # fmt: skip
-    return Sampling(**{names.get(k, k): v for k, v in kw.items() if k != "instruction_prompt"})
+    return Sampling(
+        **{names.get(k, k): v for k, v in kw.items() if k != "instruction_prompt"}
+    )
 
 
 # -- inputs (no model) ------------------------------------------------------
@@ -49,9 +51,13 @@ def test_text_to_image_ids(golden):
     g = golden("t2i_wide")
     proc, h, w = Processor(WEIGHTS), 12, 20
     for call, text in ((0, g.meta["prompt"]), (1, "blurry, low quality")):
-        ids = proc.conversation([Turn("user", [INSTRUCTION + text])]) + canvas_block(h, w)
+        ids = proc.conversation([Turn("user", [INSTRUCTION + text])]) + canvas_block(
+            h, w
+        )
         assert ids == g.ids(f"call{call}.input_ids")
-        np.testing.assert_array_equal(mrope_ids(ids, [(h, w)]), g[f"call{call}.position_ids"][:, 0])
+        np.testing.assert_array_equal(
+            mrope_ids(ids, [(h, w)]), g[f"call{call}.position_ids"][:, 0]
+        )
 
 
 def test_unconditional_ids(golden):
@@ -96,7 +102,9 @@ def run(pipe, g, turns, steps, **kw):
     return pipe.denoise(turns, s, noise=g.tensor("noise").unsqueeze(0), **kw)
 
 
-@pytest.mark.parametrize("case,steps", [("t2i", 4), ("t2i_wide", 1), ("edit", 2), ("chat", 2)])
+@pytest.mark.parametrize(
+    "case,steps", [("t2i", 4), ("t2i_wide", 1), ("edit", 2), ("chat", 2)]
+)
 def test_sampling(pipe, golden, close, case, steps):
     """Every guidance branch and step of a task, from the original's noise to its last latents."""
     from beers_lucid.processing import with_instruction
@@ -108,13 +116,17 @@ def test_sampling(pipe, golden, close, case, steps):
         if case == "t2i_wide":
             extra["swaps"] = [g["ssg_perm2"]]
     elif case == "edit":
-        turns = [Turn("user", [image_to_patches(Image.open(SCENES[0])), g.meta["text"]])]
+        turns = [
+            Turn("user", [image_to_patches(Image.open(SCENES[0])), g.meta["text"]])
+        ]
     else:
         import random
 
         from beers_lucid.processing import GEN_INSTRUCTIONS
 
-        turns = with_instruction(chat_turns(g), random.Random(3).choice(GEN_INSTRUCTIONS))
+        turns = with_instruction(
+            chat_turns(g), random.Random(3).choice(GEN_INSTRUCTIONS)
+        )
         ids = pipe.processor.conversation(turns) + canvas_block(12, 12)
         assert ids == g.ids("chat.input_ids")
     got = run(pipe, g, turns, steps, **extra)
@@ -127,19 +139,24 @@ def test_understanding(pipe, golden, close):
     turns = [pipe.user(Image.open(SCENES[0]), g.meta["question"])]
     ids = pipe.processor.conversation(turns)
     assert ids == g.ids("input_ids")
-    np.testing.assert_array_equal(mrope_ids(ids, [turns[0].content[0].grid]), g["position_ids"][:, 0])
+    np.testing.assert_array_equal(
+        mrope_ids(ids, [turns[0].content[0].grid]), g["position_ids"][:, 0]
+    )
     image = turns[0].content[0]
     with lucid.no_grad():
-        hidden, _, _ = pipe.model.prefill(ids, [pipe._encode(image)], [image.grid])
+        hidden, _, _ = pipe.model.prefill(ids, [pipe.encode(image)], [image.grid])
         close(pipe.model.text.logits(hidden[:, -1]), g["logits"][0], "first logits")
-    assert list(pipe.tokens(turns, max_new_tokens=32, do_sample=False)) == g.ids("greedy")
-    assert "".join(pipe.answer(turns, max_new_tokens=32, do_sample=False)) == g.meta["answer"]
+    assert list(pipe.tokens(turns, max_new_tokens=32, do_sample=False)) == g.ids(
+        "greedy"
+    )
+    assert (
+        "".join(pipe.answer(turns, max_new_tokens=32, do_sample=False))
+        == g.meta["answer"]
+    )
 
 
 def test_plain_text_generation(pipe, golden):
-    """``generate`` inherited from lucid's CausalLMMixin (the original's ``generate_text``)."""
+    """The original's ``generate_text``, greedy."""
     g = golden("text")
-    ids = pipe.processor.encode(g.meta["prompt"]) + [IM_END]
-    out = pipe.model.text.generate(lucid.tensor([ids], device="metal").long(), max_new_tokens=12)
-    text = pipe.processor.decode([int(i) for i in out[0].tolist()[len(ids) :]])
+    text = pipe.continue_text(g.meta["prompt"], max_new_tokens=12, do_sample=False)
     assert text == g.meta["answer"]
