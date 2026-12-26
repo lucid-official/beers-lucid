@@ -1,0 +1,24 @@
+[project]
+name = "beers-lucid"
+version = "0.1.0"
+description = "Beers (ERNIE, arXiv 2612.03216) on the lucid deep-learning library, for Apple silicon"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+dependencies = [
+  "numpy", "pillow", "tokenizers>=0.22,<1", "fastapi", "uvicorn[standard]", "python-multipart", "huggingface_hub",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "safetensors"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["beers_lucid*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

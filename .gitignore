@@ -1,0 +1,9 @@
+weights/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+reference/hf/
+.venv-ref/
+vendor/
