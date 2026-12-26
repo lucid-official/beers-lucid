@@ -37,7 +37,7 @@
   recordings of the released PyTorch code. In fp32 the final images agree to 7e-5 or better.
 - **Four tasks in one app.** Ask about a picture, draw from text, fill in a masked picture, and edit over several
   turns, with live previews, a queue and cancelling.
-- **Fits a 36 GB Mac.** The bf16 model takes 10.5 GB. A 512² image peaks at 17 GB for the whole process.
+- **Fits a 36 GB Mac.** The bf16 model takes 10.5 GB. A 512² image peaks at 18 GB for the whole process.
 - **Written as a Lucid user would write it.** The model uses only Lucid's public API, and
   [`tests/test_public_api.py`](tests/test_public_api.py) enforces it.
 
@@ -98,22 +98,23 @@ M4 Max, 36 GB, bf16, two guidance branches in one batch (`make bench`).
 
 | Resolution | Per step | 75 steps | Peak Metal memory | Peak process memory |
 |---|---:|---:|---:|---:|
-| 256² | 0.205 s | 15 s | 10.6 GB | 14.1 GB |
-| 512² | 0.631 s | 47 s | 10.7 GB | 17.0 GB |
-| 1024² | 2.659 s | 199 s | 11.2 GB | 19.3 GB |
+| 256² | 0.204 s | 15 s | 10.6 GB | 15.3 GB |
+| 512² | 0.629 s | 47 s | 10.7 GB | 18.3 GB |
+| 1024² | 2.667 s | 200 s | 11.2 GB | 20.6 GB |
 
 At 512², an edit with the default three branches takes 67–69 s and a two-sentence answer 2.5 s. Loading a checkpoint
-takes 2–3 s. The app keeps one checkpoint in memory at a time.
+takes about 3 s. The app keeps one checkpoint in memory at a time.
 
-**`lucid.compile` is not used.** It saves little at 512² and costs memory (`python -m benchmarks.compiled`):
+**`lucid.compile` is not used.** It saves 5 to 9% of each part at 512² and costs memory
+(`python -m benchmarks.compiled --size 512`):
 
 | Part, per step | 256² eager | 256² compiled | Extra memory | 512² eager | 512² compiled | Extra memory |
 |---|---:|---:|---:|---:|---:|---:|
 | Vision tower | 26 ms | 22 ms | 0.9 GB | 93 ms | 85 ms | 3.6 GB |
-| Pixel head | 35 ms | 31 ms | 0.8 GB | 114 ms | 108 ms | 3.2 GB |
-| Decoder, 36 layers | 144 ms | 138 ms | 2.1 GB | 422 ms | 409 ms | 8.4 GB |
+| Pixel head | 35 ms | 30 ms | 0.8 GB | 114 ms | 104 ms | 3.2 GB |
+| Decoder, 36 layers | 144 ms | 136 ms | 0.9 GB | 422 ms | 399 ms | 2.3 GB |
 
-The decoder is compiled layer by layer here. As one program it passed 24 GB at 512² and was stopped. At 1024² Lucid
+The decoder is compiled layer by layer here. As one program it takes 388 ms at 512², for 7.5 GB more. At 1024² Lucid
 itself runs the pixel head eagerly, because the compiled attention would write a 1 GB score matrix.
 
 What does make it fast:
@@ -153,7 +154,7 @@ Each with a small repro in [`scripts/lucid_issues/`](scripts/lucid_issues):
 - **`load_state_dict(assign=True)` copies the tensors it is given.** Handing over a whole checkpoint doubles the
   memory. The loader here goes module by module.
 - **`skip_init` on the CPU makes the uninitialised model resident; on Metal it does not.** Building on Metal and
-  loading module by module brought the peak of a bf16 load from about 31 GB to 13 GB.
+  loading module by module brought the peak of a bf16 load from about 31 GB to 14 GB.
 
 ## Getting started
 

@@ -1,6 +1,6 @@
 """``lucid.compile`` against eager, part by part: ``python -m benchmarks.compiled --size 512``.
 
-The decoder is compiled one layer at a time; as a single program it needs far more memory.
+The decoder is compiled one layer at a time; as a single program it needs more memory.
 """
 
 import argparse
