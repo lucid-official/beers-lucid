@@ -141,8 +141,10 @@ def test_edit_history(client):
         ),
     )
     turns, settings = client.worker._pipe.calls[-1]
-    assert [type(p).__name__ for p in turns[0]] == ["Image", "str"]
-    assert turns[1].role == "assistant" and turns[2] == ("two",)
+    assert [t.role for t in turns] == ["user", "assistant", "user"]
+    assert [type(p).__name__ for p in turns[0].content] == ["Patches", "str"]
+    assert [type(p).__name__ for p in turns[1].content] == ["Patches"]
+    assert turns[0].content[1] == "one" and turns[2].content == ["two"]
     assert (settings.shift, settings.cfg, settings.image_cfg) == (6.0, 6.0, 1.25)
 
 
