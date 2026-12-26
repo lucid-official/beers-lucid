@@ -1,0 +1,19 @@
+beers-lucid
+A re-implementation of Beers on Lucid.
+
+This repository ports code from the projects below to the Lucid framework and is
+distributed under the Apache License 2.0 (LICENSE). No model weights are redistributed
+here; they are downloaded by the user under their own license (Apache-2.0).
+
+Beers (model, sampler, conversation layouts, masked image-to-image data construction)
+  Source: https://github.com/ernie-research/Beers
+          https://huggingface.co/ernie-research/Beers-base
+  License: Apache License 2.0
+
+Qwen3-VL and Hugging Face Transformers (language model, vision tower, image processor)
+  Source: https://github.com/QwenLM/Qwen3-VL
+          https://github.com/huggingface/transformers
+  License: Apache License 2.0
+
+The golden tensors in tests/golden/ were produced by running the original Beers code and
+the released Beers-base weights.

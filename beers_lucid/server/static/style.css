@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--room); color: var(--ink);
+  margin: 0; background: var(--room); color: var(--ink); word-break: keep-all; overflow-wrap: break-word;
   font: 16px/1.5 "Avenir Next", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -85,6 +85,7 @@ button:disabled { opacity: .5; cursor: default; }
 .canvas img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .empty { margin: 0; padding: 12px 18px; color: var(--soft); background: var(--sheet); max-width: 34ch; text-align: center; }
 .triptych { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1200px; }
+.triptych .canvas img { object-fit: fill; }
 .triptych figure { margin: 0; display: grid; gap: 8px; justify-items: center; align-content: start; }
 figcaption { font-size: 14px; color: var(--soft); }
 .answer { width: 100%; max-width: 72ch; justify-self: start; font-size: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }

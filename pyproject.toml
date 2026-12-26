@@ -5,7 +5,7 @@ description = "Beers (ERNIE, arXiv 2612.03216) on the lucid deep-learning librar
 requires-python = ">=3.14"
 license = "Apache-2.0"
 dependencies = [
-  "numpy", "pillow", "tokenizers>=0.22,<1", "fastapi", "uvicorn[standard]", "python-multipart", "huggingface_hub",
+  "lucid-dl==3.16.4", "numpy", "pillow", "tokenizers>=0.22,<1", "fastapi", "uvicorn[standard]", "python-multipart", "huggingface_hub",
 ]
 
 [project.optional-dependencies]
@@ -14,6 +14,13 @@ dev = ["pytest", "httpx", "safetensors"]
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project.urls]
+Repository = "https://github.com/lucid-official/beers-lucid"
+Paper = "https://arxiv.org/abs/2612.03216"
+
+[tool.setuptools.package-data]
+beers_lucid = ["server/static/*"]
 
 [tool.setuptools.packages.find]
 include = ["beers_lucid*"]

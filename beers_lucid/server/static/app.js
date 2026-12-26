@@ -8,7 +8,7 @@ const NOTES = { "Beers-base": "Base", "Beers-CPT": "CPT", "Beers-SFT": "SFT" };
 const DEFAULTS = {
   ask: { checkpoint: "Beers-SFT" },
   generate: { checkpoint: "Beers-SFT", steps: 75, cfg: 4, shift: 3 },
-  complete: { checkpoint: "Beers-base", steps: 75, cfg: 4, shift: 3 },
+  complete: { checkpoint: "Beers-base", steps: 75, cfg: 1.5, shift: 3 },
   edit: { checkpoint: "Beers-SFT", steps: 75, cfg: 6, shift: 6, image_cfg: 1.25 },
 };
 const images = {};   // tab -> {image, width, height}
@@ -39,6 +39,7 @@ for (const [tab, d] of Object.entries(DEFAULTS)) {
   const seed = `<label>시드<span class="seed"><input type="number" name="seed" value="42" min="0" max="2147483647"><button type="button" class="dice" aria-label="새 시드">새로</button></span></label>`;
   const more = draws
     ? range("steps", "스텝 수", 10, 150, 5, d.steps) + range("cfg", "설명을 따르는 정도 (cfg)", 1, 12, 0.5, d.cfg)
+      + `<p class="note">색이 지나치게 진하거나 그림이 깨지면 이 값을 낮추세요.</p>`
       + (d.image_cfg ? range("image_cfg", "원본을 지키는 정도 (image cfg)", 1, 3, 0.05, d.image_cfg) : "")
       + range("shift", "구도에 쓰는 비중 (shift)", 1, 10, 0.5, d.shift)
     : range("temperature", "답변의 다양성 (temperature)", 0, 1.5, 0.1, 0.7) + range("max_new_tokens", "최대 길이 (토큰)", 64, 2048, 64, 512);
@@ -191,7 +192,7 @@ function follow(tab, job, on) {
     if (e.type === "loading") text.textContent = `${e.checkpoint}를 메모리에 올리는 중`;
     if (e.type === "running") { text.textContent = tab === "ask" ? "답하는 중" : "입력을 읽는 중"; refresh(); }
     if (e.type === "step") {
-      began ||= Date.now() ;
+      began ||= Date.now();
       const rate = (Date.now() - began) / Math.max(1, e.done - 1);
       fill.style.width = `${100 * e.done / e.total}%`;
       text.textContent = `${e.done} / ${e.total} 스텝` + (e.done > 2 && e.done < e.total ? `, 약 ${Math.ceil(rate * (e.total - e.done) / 1000)}초 남음` : "");
@@ -258,7 +259,7 @@ $$("form").forEach(form => form.addEventListener("submit", async e => {
 function open(tab) {
   $$(".work").forEach(w => { w.hidden = w.id !== tab; });
   $$("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
-  history.replaceState(null, "", `#${tab}`);
+  history.replaceState(null, "", `#/${tab}`)  /* not an element id, which would scroll */;
 }
 $$("nav button").forEach(b => b.onclick = () => open(b.dataset.tab));
 let first = true;
@@ -273,5 +274,7 @@ async function refresh() {
     $("#server").textContent = !s.available.length ? "가중치가 없습니다. make weights를 실행해 주세요." : s.busy ? `작업 중${s.waiting ? `, 대기 ${s.waiting}개` : ""}` : s.loaded ? `${NOTES[s.loaded]} 준비됨` : "첫 작업 때 모델을 올립니다";
   } catch (e) { $("#server").textContent = e.message; }
 }
-open(DEFAULTS[location.hash.slice(1)] ? location.hash.slice(1) : "generate");
+const wanted = location.hash.replace(/^#\/?/, "");
+open(DEFAULTS[wanted] ? wanted : "generate");
+scrollTo(0, 0);
 drawSession(); refresh(); setInterval(refresh, 5000);

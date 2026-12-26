@@ -68,12 +68,12 @@
       </fieldset>
       <label class="range">가리는 비율 <output></output><input type="range" name="ratio" min="0.1" max="0.95" step="0.05" value="0.5"></label>
       <div class="pair">
-        <label>칸 크기<select name="cell"><option value="16">16px</option><option value="32">32px</option><option value="64" selected>64px (학습 기본값)</option><option value="128">128px</option></select></label>
+        <label>칸 크기<select name="cell"><option value="16">16px</option><option value="32">32px</option><option value="64" selected>64px (기본)</option><option value="128">128px</option></select></label>
         <label>마스크 시드<span class="seed"><input type="number" name="mask_seed" value="0" min="0" max="2147483647"><button type="button" class="dice" aria-label="다른 마스크">새로</button></span></label>
       </div>
       <label>전체 이미지 설명<textarea name="caption" rows="3" required placeholder="완성된 이미지가 어떤 모습인지 적어 주세요"></textarea></label>
       <div class="settings"></div>
-      <p class="note">가린 자리는 노이즈로 채워 모델에 넣습니다. 이 작업은 학습 초반(1~2단계)에만 배워서, 공개된 가중치 중 그 단계에 가장 가까운 Beers-base를 기본으로 씁니다.</p>
+      <p class="note">가린 자리는 노이즈로 채워 모델에 넣습니다. 이 작업은 학습 초반(1~2단계)에만 배워서, 공개된 가중치 중 그 단계에 가장 가까운 Beers-base를 기본으로 씁니다. 보이는 부분도 조금 달라질 수 있습니다.</p>
       <div class="go"><button class="primary">채우기</button><button type="button" class="stop" hidden>중단</button></div>
     </form>
     <div class="stage">

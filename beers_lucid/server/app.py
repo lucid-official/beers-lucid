@@ -81,6 +81,8 @@ class Masking(BaseModel):
 class Complete(Draw):
     caption: Prompt
     masking: Masking
+    # Beers-base burns out at the text-to-image scale of 4 when it is given a reference.
+    cfg: float = Field(1.5, ge=1, le=15)
 
 
 class EditTurn(BaseModel):
