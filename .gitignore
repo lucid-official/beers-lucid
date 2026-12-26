@@ -7,3 +7,7 @@ __pycache__/
 reference/hf/
 .venv-ref/
 vendor/
+outputs/
+ARCHITECTURE.md
+LUCID_ISSUES.md
+NOTES.md
