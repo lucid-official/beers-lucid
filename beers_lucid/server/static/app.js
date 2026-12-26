@@ -9,7 +9,7 @@ const DEFAULTS = {
   ask: { checkpoint: "Beers-SFT" },
   generate: { checkpoint: "Beers-SFT", steps: 75, cfg: 4, shift: 3 },
   complete: { checkpoint: "Beers-base", steps: 75, cfg: 1.5, shift: 3 },
-  edit: { checkpoint: "Beers-SFT", steps: 75, cfg: 6, shift: 6, image_cfg: 1.25 },
+  edit: { checkpoint: "Beers-SFT", steps: 75, cfg: 3, shift: 6, image_cfg: 1.25 },
 };
 const images = {};   // tab -> {image, width, height}
 const busy = {};     // tab -> job id
@@ -39,7 +39,7 @@ for (const [tab, d] of Object.entries(DEFAULTS)) {
   const seed = `<label>시드<span class="seed"><input type="number" name="seed" value="42" min="0" max="2147483647"><button type="button" class="dice" aria-label="새 시드">새로</button></span></label>`;
   const more = draws
     ? range("steps", "스텝 수", 10, 150, 5, d.steps) + range("cfg", "설명을 따르는 정도 (cfg)", 1, 12, 0.5, d.cfg)
-      + `<p class="note">색이 지나치게 진하거나 그림이 깨지면 이 값을 낮추세요.</p>`
+      + `<p class="note">색이 지나치게 진하거나 그림이 깨지면 이 값을 낮추세요.${tab === "edit" ? " 6 정도로 높이면 복잡한 배경이 사라질 수 있습니다. 작은 글자를 지키려면 크기를 1024px로 올리세요." : ""}</p>`
       + (d.image_cfg ? range("image_cfg", "원본을 지키는 정도 (image cfg)", 1, 3, 0.05, d.image_cfg) : "")
       + range("shift", "구도에 쓰는 비중 (shift)", 1, 10, 0.5, d.shift)
     : range("temperature", "답변의 다양성 (temperature)", 0, 1.5, 0.1, 0.7) + range("max_new_tokens", "최대 길이 (토큰)", 64, 2048, 64, 512);

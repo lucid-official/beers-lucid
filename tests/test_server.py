@@ -145,7 +145,7 @@ def test_edit_history(client):
     assert [type(p).__name__ for p in turns[0].content] == ["Patches", "str"]
     assert [type(p).__name__ for p in turns[1].content] == ["Patches"]
     assert turns[0].content[1] == "one" and turns[2].content == ["two"]
-    assert (settings.shift, settings.cfg, settings.image_cfg) == (6.0, 6.0, 1.25)
+    assert (settings.shift, settings.cfg, settings.image_cfg) == (6.0, 3.0, 1.25)
 
 
 def test_queue_and_cancel(client):

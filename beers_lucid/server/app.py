@@ -95,7 +95,8 @@ class Edit(Draw):
     history: list[EditTurn] = Field(default=[], max_length=12)
     instruction: Prompt
     shift: float = Field(6.0, ge=0.5, le=12)
-    cfg: float = Field(6.0, ge=1, le=15)
+    # The release uses 6, which can wipe out the background of a busy picture.
+    cfg: float = Field(3.0, ge=1, le=15)
     image_cfg: float = Field(1.25, ge=1, le=5)
 
 

@@ -68,7 +68,8 @@ This repository contains:
   instruction, as in the release's <code>chat(force_image=True)</code>.</sub>
 </p>
 
-Contrast hardened with each turn here, most visibly in the second edit.
+These use the release's guidance of 6. Contrast hardened with each turn, most visibly in the second edit. The app
+defaults to 3, which kept softer tones in the same first edit.
 
 ### Filling in a masked picture
 
@@ -228,6 +229,9 @@ examples/                full-size pictures shown above
 
 - **A seed does not reproduce an upstream picture.** Upstream draws its noise from torch's generator, this port from
   Lucid's.
+- **The release's editing guidance of 6 can wipe out a busy picture.** Recolouring one coat in a crowded 1024² night
+  scene left the coat on a white background at 512². At 4 or below the scene stayed, so the app defaults to 3. The
+  Python API keeps the release's 6. Small lettering survived only with 1024² output.
 - **Some reference pictures burn out.** Editing `examples/t2i_fox.png` at 512² gives harsh, clipped colours even
   without guidance. The original PyTorch code does the same from the same noise. Lowering the guidance scale helps
   with other pictures.
