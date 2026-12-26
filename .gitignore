@@ -11,3 +11,4 @@ outputs/
 ARCHITECTURE.md
 LUCID_ISSUES.md
 NOTES.md
+*.egg-info/
